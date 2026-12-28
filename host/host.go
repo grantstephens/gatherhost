@@ -35,11 +35,16 @@ type Options struct {
 	TrustedProxyHeader string
 	// Mail sends every site's email. Without it sites can't send any.
 	Mail *Mail
+	// Home is the bare domain that describes the service. Sites link to it, and
+	// www. on it redirects there. Empty serves no home page.
+	Home string
 }
 
 // Host routes requests to sites. The set of sites is fixed once opened.
 type Host struct {
 	sites map[string]*instance.Instance
+	home  string
+	pages http.Handler
 }
 
 // hostname matches a lower-case DNS name. A site's host names its data
@@ -49,6 +54,9 @@ var hostname = regexp.MustCompile(`^[a-z0-9]([a-z0-9-]*[a-z0-9])?(\.[a-z0-9]([a-
 // Open loads every site, creating those that don't exist yet.
 func Open(sites []Site, opts Options) (*Host, error) {
 	h := &Host{sites: make(map[string]*instance.Instance, len(sites))}
+	if opts.Home != "" {
+		h.home, h.pages = opts.Home, homeHandler()
+	}
 	for _, s := range sites {
 		if err := h.open(s, opts); err != nil {
 			return nil, errors.Join(err, h.Close())
@@ -63,6 +71,9 @@ func (h *Host) open(s Site, opts Options) error {
 	}
 	if _, dup := h.sites[s.Host]; dup {
 		return fmt.Errorf("duplicate host %q", s.Host)
+	}
+	if opts.Home != "" && (s.Host == opts.Home || s.Host == "www."+opts.Home) {
+		return fmt.Errorf("site %s: that is the home page's address", s.Host)
 	}
 	// LoadLocation("") is UTC, which would silently put events on wrong days.
 	if s.Timezone == "" {
@@ -92,6 +103,11 @@ func (h *Host) open(s Site, opts Options) error {
 			return fmt.Errorf("site %s: %w", s.Host, err)
 		}
 	}
+	if opts.Home != "" {
+		if err := linkHome(i.App, opts.PublicURL(opts.Home)); err != nil {
+			return fmt.Errorf("site %s: %w", s.Host, err)
+		}
+	}
 	if s.Demo {
 		if err := keepDemo(i.App, s.Host, loc); err != nil {
 			return fmt.Errorf("site %s: %w", s.Host, err)
@@ -107,16 +123,25 @@ func (h *Host) open(s Site, opts Options) error {
 
 // Site returns the site serving host, which may carry a port.
 func (h *Host) Site(host string) (*instance.Instance, bool) {
+	i, ok := h.sites[hostName(host)]
+	return i, ok
+}
+
+func hostName(host string) string {
 	if name, _, err := net.SplitHostPort(host); err == nil {
 		host = name
 	}
-	i, ok := h.sites[strings.TrimSuffix(strings.ToLower(host), ".")]
-	return i, ok
+	return strings.TrimSuffix(strings.ToLower(host), ".")
 }
 
 func (h *Host) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 	site, ok := h.Site(r.Host)
+	name := hostName(r.Host)
 	switch {
+	case h.home != "" && name == h.home:
+		h.pages.ServeHTTP(w, r)
+	case h.home != "" && name == "www."+h.home:
+		http.Redirect(w, r, "https://"+h.home+r.URL.RequestURI(), http.StatusMovedPermanently)
 	case ok && r.URL.Path == passwordPath:
 		servePasswordPage(w)
 	case ok:

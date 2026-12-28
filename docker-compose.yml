@@ -13,6 +13,7 @@ services:
     volumes:
       - gatherhost_data:/data
     environment:
+      - HOME_HOST=${HOME_HOST:-whatsonlocal.org}
       - SITES=${SITES:?JSON list of sites}
       - PB_ENCRYPTION_KEY=${PB_ENCRYPTION_KEY:?32 random characters}
       - SMTP_HOST=${SMTP_HOST:-smtp.eu.mailgun.org}

@@ -1,7 +1,8 @@
 // Command gatherhost serves many Gather sites from one process.
 //
 // There is no control plane yet: sites come from the SITES environment variable
-// or a JSON file, and mail from SMTP_* and MAIL_FROM.
+// or a JSON file, mail from SMTP_* and MAIL_FROM, and the home page's domain from
+// HOME_HOST.
 package main
 
 import (
@@ -43,6 +44,7 @@ func main() {
 
 	if err := run(*addr, *sitesArg, host.Options{
 		Mail:    mail,
+		Home:    os.Getenv("HOME_HOST"),
 		DataDir: *dataDir,
 		PublicURL: func(h string) string {
 			if *port != "" {

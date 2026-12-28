@@ -1,0 +1,17 @@
+:root { --bg: #faf8f4; --fg: #1d1b18; --muted: #6b655c; --accent: #1f6f5c; --on-accent: #fff; --line: #e4dfd5; }
+@media (prefers-color-scheme: dark) {
+  :root { --bg: #161512; --fg: #ece8e1; --muted: #a39d92; --accent: #6fc7ae; --on-accent: #10201b; --line: #33302a; }
+}
+body { margin: 0; background: var(--bg); color: var(--fg); font: 1.0625rem/1.6 system-ui, sans-serif; }
+main, footer { max-width: 40rem; margin: 0 auto; padding: 0 1.25rem; }
+header { padding: 3rem 0 2rem; }
+h1 { font-size: clamp(1.9rem, 6vw, 2.75rem); line-height: 1.15; margin: .25rem 0 1rem; text-wrap: balance; }
+h2 { font-size: 1.3rem; margin-bottom: .5rem; }
+section { border-top: 1px solid var(--line); padding: .75rem 0 1rem; }
+a { color: var(--accent); }
+li { margin-bottom: .35rem; }
+.brand { color: var(--accent); font-weight: 700; margin: 0; }
+.lead { font-size: 1.2rem; color: var(--muted); }
+.actions { display: flex; flex-wrap: wrap; align-items: center; gap: 1rem 1.5rem; }
+.button { background: var(--accent); color: var(--on-accent); padding: .7rem 1.2rem; border-radius: .4rem; text-decoration: none; font-weight: 600; }
+footer { display: flex; flex-wrap: wrap; gap: 1.5rem; border-top: 1px solid var(--line); padding-block: 1.5rem 3rem; }
