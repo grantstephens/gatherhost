@@ -1,0 +1,22 @@
+# Portainer stack. See DEPLOY.md.
+services:
+  gatherhost:
+    image: ghcr.io/grantstephens/gatherhost:latest
+    restart: unless-stopped
+    # The proxy is Cloudflare in front of a reverse proxy.
+    command: ["-trusted-proxy-header", "CF-Connecting-IP"]
+    ports:
+      - "${PORT:-8090}:8090"
+    volumes:
+      - gatherhost_data:/data
+    environment:
+      - SITES=${SITES:?JSON list of sites}
+      - PB_ENCRYPTION_KEY=${PB_ENCRYPTION_KEY:?32 random characters}
+      - SMTP_HOST=${SMTP_HOST:-smtp.eu.mailgun.org}
+      - SMTP_PORT=${SMTP_PORT:-587}
+      - SMTP_USERNAME=${SMTP_USERNAME:?}
+      - SMTP_PASSWORD=${SMTP_PASSWORD:?}
+      - MAIL_FROM=${MAIL_FROM:?}
+
+volumes:
+  gatherhost_data:

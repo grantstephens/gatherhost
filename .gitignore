@@ -1,0 +1,6 @@
+data/
+sites.json
+/gatherhost
+build/
+.env
+*.test

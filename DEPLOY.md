@@ -1,0 +1,30 @@
+# Deploying gatherhost
+
+Cloudflare (proxied) → Nginx Proxy Manager → the Portainer stack in `docker-compose.yml`.
+
+## Once
+
+1. **Domain.** In Cloudflare keep a **proxied** wildcard record (`*.whatsonlocal.org`) pointing where your other sites do, and set SSL/TLS to Full (strict). The free edge certificate covers one level of subdomain. A DNS-only record pointing home would reveal the address.
+2. **Nginx Proxy Manager.** Add one proxy host for `*.whatsonlocal.org` forwarding to port 8090 of the Docker host, with a wildcard certificate from the Cloudflare DNS challenge.
+3. **Mailgun.** Add and verify a sending domain (for example `mg.whatsonlocal.org`) and create SMTP credentials for it. Use `smtp.mailgun.org` if the domain is in the US region.
+4. **Stack.** Create it from this repository with these variables. CI publishes the image on every push to `main`; to update, redeploy with "re-pull image".
+
+| Variable | Value |
+|---|---|
+| `SITES` | `[{"host":"perth.whatsonlocal.org","timezone":"Europe/London","admin":"you@whatsonlocal.org"}]` |
+| `PB_ENCRYPTION_KEY` | `openssl rand -hex 16`. Keep a copy: without it the data can't be read |
+| `SMTP_HOST` | default `smtp.eu.mailgun.org` |
+| `SMTP_USERNAME`, `SMTP_PASSWORD` | the Mailgun SMTP credentials |
+| `MAIL_FROM` | for example `events@mg.whatsonlocal.org` |
+
+## Adding a site
+
+Add it to `SITES` and redeploy. A new site's `admin` is emailed a link to choose a password. If it expires, `https://<site>/set-password` sends another.
+
+Removing a site from `SITES` stops serving it; its data stays in the volume.
+
+## Notes
+
+- `CF-Connecting-IP` is trusted for rate limiting, so only Cloudflare should be able to reach the reverse proxy, over both IPv4 and IPv6.
+- Superuser login and the `/_/` dashboard are disabled.
+- Each site keeps seven daily backups inside the volume. That is no protection against losing the disk: back up the volume elsewhere too.
