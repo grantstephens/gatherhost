@@ -5,9 +5,9 @@ Cloudflare (proxied) → Nginx Proxy Manager → the Portainer stack in `docker-
 ## Once
 
 1. **Domain.** In Cloudflare keep a **proxied** wildcard record (`*.whatsonlocal.org`) pointing where your other sites do, and set SSL/TLS to Full (strict). The free edge certificate covers one level of subdomain. A DNS-only record pointing home would reveal the address.
-2. **Nginx Proxy Manager.** Add one proxy host for `*.whatsonlocal.org` forwarding to port 8090 of the Docker host, with a wildcard certificate from the Cloudflare DNS challenge.
+2. **Nginx Proxy Manager.** Add one proxy host for `*.whatsonlocal.org` forwarding to port 8094 of the Docker host (8090 is perthshire.events), with a wildcard certificate from the Cloudflare DNS challenge.
 3. **Mailgun.** Add and verify a sending domain (for example `mg.whatsonlocal.org`) and create SMTP credentials for it. Use `smtp.mailgun.org` if the domain is in the US region.
-4. **Stack.** Create it from this repository with these variables. CI publishes the image on every push to `main`; to update, redeploy with "re-pull image".
+4. **Stack.** Create it from this repository with these variables. Set `PORT=8094`. CI publishes the image on every push to `main` and watchtower picks it up within the hour. The live values of the secrets are in `homelab/.env` (`WHATSONLOCAL_*`).
 
 | Variable | Value |
 |---|---|
@@ -19,7 +19,7 @@ Cloudflare (proxied) → Nginx Proxy Manager → the Portainer stack in `docker-
 
 ## Adding a site
 
-Add it to `SITES` and redeploy. A new site's `admin` is emailed a link to choose a password. If it expires, `https://<site>/set-password` sends another.
+Add it to the stack's `SITES` variable and redeploy. A new site's `admin` is emailed a link to choose a password. If it expires, `https://<site>/set-password` sends another.
 
 Removing a site from `SITES` stops serving it; its data stays in the volume.
 

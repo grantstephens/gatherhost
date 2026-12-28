@@ -12,7 +12,7 @@ Managed hosting for Gather, at whatsonlocal.org: many sites from one Go process,
 
 Phase 0 (spike) is done; results are in PLAN.md "Spike results". Sites come from a JSON file; there is no control plane.
 
-Phase 1, the Gather refactor (instance package, per-site timezone, SSRF fixes), is released in Gather v1.10.0. Phase 2 (private beta) is in progress: Mailgun mail, admin invites and the Portainer stack are done (`DEPLOY.md`), not yet deployed.
+Phase 1, the Gather refactor (instance package, per-site timezone, SSRF fixes), is released in Gather v1.10.0. Phase 2 (private beta) is in progress: Mailgun mail, admin invites and the Portainer stack are done and deployed (`DEPLOY.md`).
 
 ## Decisions made
 
@@ -46,7 +46,7 @@ For Gather changes, its own `AGENTS.md` applies (`make lint`; CI runs `go test -
 
 ## Deploy, data, logs
 
-Not deployed yet. CI publishes `ghcr.io/grantstephens/gatherhost` on every push to `main`; it runs as a Portainer stack (`DEPLOY.md`). Each site's data is `data/<host>/` (`-data` flag); `data/`, `sites.json` and the binary are gitignored. The server logs to the console. `LOG_STDOUT=1` also prints each site's PocketBase logs (dev mode). `PB_ENCRYPTION_KEY` is read from env and shared by all sites; without it sensitive settings are stored unencrypted.
+Deployed: stack `whatsonlocal` in Portainer behind NPM, demo site `demo.whatsonlocal.org`. CI publishes `ghcr.io/grantstephens/gatherhost` on every push to `main`; it runs as a Portainer stack (`DEPLOY.md`). Each site's data is `data/<host>/` (`-data` flag); `data/`, `sites.json` and the binary are gitignored. The server logs to the console. `LOG_STDOUT=1` also prints each site's PocketBase logs (dev mode). `PB_ENCRYPTION_KEY` is read from env and shared by all sites; without it sensitive settings are stored unencrypted.
 
 ## Gotchas
 

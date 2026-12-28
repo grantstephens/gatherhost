@@ -3,6 +3,9 @@ services:
   gatherhost:
     image: ghcr.io/grantstephens/gatherhost:latest
     restart: unless-stopped
+    labels:
+      - com.centurylinklabs.watchtower.enable=true
+      - com.centurylinklabs.watchtower.scope=hourly
     # The proxy is Cloudflare in front of a reverse proxy.
     command: ["-trusted-proxy-header", "CF-Connecting-IP"]
     ports:

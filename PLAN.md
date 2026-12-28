@@ -177,11 +177,11 @@ The module rename is released too; gatherhost requires Gather v1.11.0.
 
 Decided: Portainer on the home Proxmox box, behind Nginx Proxy Manager and proxied Cloudflare DNS (a wildcard record, no tunnel), with Mailgun for mail.
 
-Done, not yet deployed: platform SMTP settings on every site, first-admin invite with a password page (Gather has none, and PocketBase's lives under the blocked `/_/`), superuser login refused, Dockerfile and stack (`DEPLOY.md`). Sites are provisioned through the `SITES` variable.
+Done and deployed at `demo.whatsonlocal.org`: platform SMTP settings on every site, first-admin invite with a password page (Gather has none, and PocketBase's lives under the blocked `/_/`), superuser login refused, Dockerfile and stack (`DEPLOY.md`). Sites are provisioned through the `SITES` variable.
 
 Domain: whatsonlocal.org.
 
-Left: deploy, back up the volume off the box. Before public signup: per-site sending limits, since every site shares one Mailgun reputation.
+Left: back up the volume off the box. Before public signup: per-site sending limits, since every site shares one Mailgun reputation.
 
 Left for phase 2: an option to restrict the Umami endpoint (self-hosters may use an internal one), and reading the page title and description per request instead of once at startup.
 
