@@ -31,7 +31,9 @@ var dbxAdmin = dbx.HashExp{"role": "admin"}
 var passwordPage []byte
 
 const resetBody = `<p>Hello,</p>
-<p><a href="{APP_URL}` + passwordPath + `#{TOKEN}">Choose a password</a> for your account on {APP_NAME}.</p>
+<p>Choose a password for your account on {APP_NAME}.</p>
+<p><a class="btn" href="{APP_URL}` + passwordPath + `#{TOKEN}" target="_blank" rel="noopener">Choose a password</a></p>
+<p>Or paste this address into your browser:<br>{APP_URL}` + passwordPath + `#{TOKEN}</p>
 <p>The link expires soon. If it has, the same page can send you a new one.</p>`
 
 // disableSuperusers refuses superuser logins: a superuser can repoint mail and
