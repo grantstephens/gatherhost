@@ -23,6 +23,8 @@ Add it to the stack's `SITES` variable and redeploy. A new site's `admin` is ema
 
 Removing a site from `SITES` stops serving it; its data stays in the volume.
 
+`"demo": true` fills a site with made-up repeating events, and each night restores any that were deleted.
+
 ## Notes
 
 - `CF-Connecting-IP` is trusted for rate limiting, so only Cloudflare should be able to reach the reverse proxy, over both IPv4 and IPv6.

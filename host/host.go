@@ -22,6 +22,8 @@ type Site struct {
 	Timezone string `json:"timezone"`
 	// Admin is emailed an invite if the site has no admin yet.
 	Admin string `json:"admin,omitempty"`
+	// Demo fills the site with made-up repeating events.
+	Demo bool `json:"demo,omitempty"`
 }
 
 // Options apply to every site.
@@ -87,6 +89,11 @@ func (h *Host) open(s Site, opts Options) error {
 	disableSuperusers(i.App)
 	if opts.Mail != nil {
 		if err := configureMail(i.App, s.Host, baseURL, *opts.Mail); err != nil {
+			return fmt.Errorf("site %s: %w", s.Host, err)
+		}
+	}
+	if s.Demo {
+		if err := keepDemo(i.App, s.Host, loc); err != nil {
 			return fmt.Errorf("site %s: %w", s.Host, err)
 		}
 	}
