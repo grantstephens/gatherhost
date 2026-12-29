@@ -82,31 +82,41 @@ func configureMail(app core.App, name, baseURL string, m Mail) error {
 // inviteAdmin creates the site's first admin and emails them a password link.
 // It does nothing once the site has an admin.
 func inviteAdmin(app core.App, email string) error {
-	admins, err := app.CountRecords("users", dbxAdmin)
-	if err != nil || admins > 0 {
+	admin, err := createAdmin(app, email)
+	if err != nil || admin == nil {
 		return err
-	}
-	// Someone who signed up with this address hasn't proved it is theirs.
-	if _, err := app.FindAuthRecordByEmail("users", email); err == nil {
-		log.Printf("%s: %s already has an account; not making it an admin", app.DataDir(), email)
-		return nil
-	}
-	users, err := app.FindCollectionByNameOrId("users")
-	if err != nil {
-		return err
-	}
-	admin := core.NewRecord(users)
-	admin.SetEmail(email)
-	admin.Set("role", "admin")
-	admin.SetRandomPassword()
-	if err := app.Save(admin); err != nil {
-		return fmt.Errorf("create admin: %w", err)
 	}
 	// The account exists either way, and the password page can resend.
 	if err := mails.SendRecordPasswordReset(app, admin); err != nil {
 		log.Printf("%s: invite to %s failed: %v", app.DataDir(), email, err)
 	}
 	return nil
+}
+
+// createAdmin makes email the site's first admin. It returns nil when the site
+// already has one, or someone already holds that address.
+func createAdmin(app core.App, email string) (*core.Record, error) {
+	admins, err := app.CountRecords("users", dbxAdmin)
+	if err != nil || admins > 0 {
+		return nil, err
+	}
+	// Someone who signed up with this address hasn't proved it is theirs.
+	if _, err := app.FindAuthRecordByEmail("users", email); err == nil {
+		log.Printf("%s: %s already has an account; not making it an admin", app.DataDir(), email)
+		return nil, nil
+	}
+	users, err := app.FindCollectionByNameOrId("users")
+	if err != nil {
+		return nil, err
+	}
+	admin := core.NewRecord(users)
+	admin.SetEmail(email)
+	admin.Set("role", "admin")
+	admin.SetRandomPassword()
+	if err := app.Save(admin); err != nil {
+		return nil, fmt.Errorf("create admin: %w", err)
+	}
+	return admin, nil
 }
 
 func servePasswordPage(w http.ResponseWriter) {

@@ -3,7 +3,9 @@
 Hosted community events calendars at <name>.whatsonlocal.org, built on the open source Gather software.
 
 - Price: free during the beta. Custom domains will be paid, later.
-- To get a calendar: email hello@hub13.xyz with the name you want, your time zone and who will run it.
+- To get a calendar: go to https://whatsonlocal.org/start, choose an address and confirm your email.
+- Terms and privacy: https://whatsonlocal.org/terms.html
+- Contact: hello@hub13.xyz
 - Anyone can submit an event to a calendar; its admins approve it.
 - Calendars offer iCal, RSS, email newsletter and Fediverse following.
 - Demo: https://demo.whatsonlocal.org/

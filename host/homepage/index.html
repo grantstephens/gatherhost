@@ -39,12 +39,12 @@
   <h1>A community events calendar for your town, village or group</h1>
   <p class="lead">One place for the quiz nights, markets, meetings and ceilidhs, at <strong>yourtown.whatsonlocal.org</strong>. Free during the beta, with no server to run.</p>
   <p class="actions">
-    {{emailOff}}<a class="button" href="mailto:hello@hub13.xyz?subject=A%20calendar%20for%20my%20town">Ask for a calendar</a>{{emailOn}}
+    {{if .Signup}}<a class="button" href="/start">Create your calendar</a>{{else}}{{emailOff}}<a class="button" href="mailto:hello@hub13.xyz?subject=A%20calendar%20for%20my%20town">Ask for a calendar</a>{{emailOn}}{{end}}
     <a href="https://demo.whatsonlocal.org/">Look round the demo</a>
   </p>
 </header>
 
-{{with .}}
+{{with .Calendars}}
 <section id="calendars">
   <h2>Calendars</h2>
   <ul>
@@ -57,8 +57,8 @@
 <section id="how">
   <h2>How it works</h2>
   <ol>
-    <li><strong>Email us</strong> the name you'd like, your time zone and who will look after the calendar. We set it up by hand.</li>
-    <li><strong>Choose a password</strong> from the link we send. You are the site's admin.</li>
+    <li><strong>Pick an address</strong> and give us your email. We send you a link to confirm it.</li>
+    <li><strong>Name your calendar</strong>, choose how events get in, and set a password. It is live straight away, and you are its admin.</li>
     <li><strong>People add events.</strong> Anyone can submit one, and it waits for your approval before it appears.</li>
     <li><strong>People find them</strong> on your site, or follow along by email, iCal, RSS or the Fediverse.</li>
   </ol>
@@ -88,6 +88,7 @@
 </main>
 <footer>
   {{emailOff}}<a href="mailto:hello@hub13.xyz">hello@hub13.xyz</a>{{emailOn}}
+  <a href="/terms.html">Terms and privacy</a>
   <a href="https://github.com/grantstephens/gatherhost">Source code (AGPL-3.0)</a>
 </footer>
 </body>

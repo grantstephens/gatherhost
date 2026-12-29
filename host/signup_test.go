@@ -1,0 +1,168 @@
+package host
+
+import (
+	"net/http"
+	"net/http/httptest"
+	"net/url"
+	"os"
+	"path/filepath"
+	"regexp"
+	"strings"
+	"testing"
+	"testing/fstest"
+	"time"
+
+	"github.com/pocketbase/pocketbase/tools/mailer"
+)
+
+type outbox []*mailer.Message
+
+func (o *outbox) Send(m *mailer.Message) error { *o = append(*o, m); return nil }
+
+func post(h *Host, host, path string, form url.Values) *httptest.ResponseRecorder {
+	r := httptest.NewRequest(http.MethodPost, path, strings.NewReader(form.Encode()))
+	r.Host = host
+	r.Header.Set("Content-Type", "application/x-www-form-urlencoded")
+	w := httptest.NewRecorder()
+	h.ServeHTTP(w, r)
+	return w
+}
+
+func TestSignup(t *testing.T) {
+	dir := t.TempDir()
+	// A directory left behind by a removed site must not be claimable.
+	if err := os.Mkdir(filepath.Join(dir, "gone.example.test"), 0o700); err != nil {
+		t.Fatal(err)
+	}
+	opts := Options{
+		DataDir:    dir,
+		PublicURL:  func(host string) string { return "https://" + host },
+		Frontend:   fstest.MapFS{"index.html": {Data: []byte("<title>Gather</title>")}},
+		Mail:       &Mail{Host: "127.0.0.1", Port: 1, From: "noreply@example.test"},
+		Home:       "example.test",
+		MaxSignups: 2,
+	}
+	h, err := Open(nil, opts)
+	if err != nil {
+		t.Fatal(err)
+	}
+	t.Cleanup(func() { _ = h.Close() })
+	var sent outbox
+	h.signup.mailer = &sent
+	const home = "example.test"
+
+	for _, name := range []string{"ab", "Bad_Name", "xn--x", "../etc", "www", "admin", "gone"} {
+		w := post(h, home, "/start", url.Values{"name": {name}, "email": {"a@b.test"}})
+		if w.Code != http.StatusUnprocessableEntity {
+			t.Errorf("%q: %d", name, w.Code)
+		}
+	}
+	if w := post(h, home, "/start", url.Values{"name": {"camden"}, "email": {"not an address"}}); w.Code != http.StatusUnprocessableEntity {
+		t.Errorf("bad email: %d", w.Code)
+	}
+	if w := post(h, home, "/start", url.Values{"name": {"camden"}, "email": {"a@b.test"}, "website": {"spam"}}); w.Code != http.StatusOK || len(sent) != 0 {
+		t.Errorf("honeypot: %d, %d sent", w.Code, len(sent))
+	}
+
+	if w := post(h, home, "/start", url.Values{"name": {"Camden"}, "email": {"Owner@B.test"}}); w.Code != http.StatusOK || len(sent) != 1 {
+		t.Fatalf("request: %d, %d sent: %s", w.Code, len(sent), w.Body)
+	}
+	token := regexp.MustCompile(`token=(\S+)`).FindStringSubmatch(sent[0].Text)[1]
+	if _, ok := h.Site("camden.example.test"); ok {
+		t.Fatal("created before the email was confirmed")
+	}
+	get(t, h, home, "/start/confirm?token="+token)
+	if _, ok := h.Site("camden.example.test"); ok {
+		t.Fatal("following the link must not create anything")
+	}
+	forged := h.signup.sign(claim{"evil", "a@b.test", time.Now().Add(-time.Minute).Unix()})
+	for _, bad := range []string{token + "x", forged, ""} {
+		if code, _ := request(h, http.MethodGet, home, "/start/confirm?token="+bad); code != http.StatusForbidden {
+			t.Errorf("token %q: %d", bad, code)
+		}
+	}
+
+	form := url.Values{"token": {token}, "title": {"Camden <Listings>"}, "timezone": {"Local"}, "week_start": {"monday"}, "moderated": {"on"}, "listed": {"on"}}
+	if w := post(h, home, "/start/confirm", form); w.Code != http.StatusUnprocessableEntity {
+		t.Fatalf("Local time zone: %d", w.Code)
+	}
+	form.Set("timezone", "Europe/London")
+	w := post(h, home, "/start/confirm", form)
+	loc := w.Header().Get("Location")
+	if w.Code != http.StatusSeeOther || !strings.HasPrefix(loc, "https://camden.example.test/set-password#") {
+		t.Fatalf("create: %d %q %s", w.Code, loc, w.Body)
+	}
+	if w := post(h, home, "/start/confirm", form); w.Code != http.StatusConflict {
+		t.Errorf("replayed link: %d", w.Code)
+	}
+
+	site, ok := h.Site("camden.example.test")
+	if !ok {
+		t.Fatal("no site")
+	}
+	if body := get(t, h, "camden.example.test", "/submit"); !strings.Contains(body, "<title>Camden &lt;Listings&gt;</title>") {
+		t.Errorf("title: %s", body)
+	}
+	admin, err := site.App.FindAuthRecordByEmail("users", "owner@b.test")
+	if err != nil || admin.GetString("role") != "admin" {
+		t.Fatalf("admin: %v", err)
+	}
+	password := strings.Split(loc, "#")[1]
+	if got, err := site.App.FindAuthRecordByToken(password, "passwordReset"); err != nil || got.Id != admin.Id {
+		t.Errorf("password token: %v", err)
+	}
+	settings, err := site.App.FindFirstRecordByFilter("settings", "id != ''")
+	if err != nil || settings.GetBool("anonymous_submissions_enabled") || !settings.GetBool("moderation_enabled") || settings.GetBool("ap_enabled") {
+		t.Fatalf("settings not applied: %v", err)
+	}
+	if !strings.Contains(get(t, h, home, "/"), "Camden &lt;Listings&gt;</a>") {
+		t.Error("not listed on the home page")
+	}
+
+	settings.Set("custom_head", "<script></script>")
+	if err := site.App.Save(settings); err == nil {
+		t.Error("a self-made site added a script")
+	}
+	for range dailyMail {
+		_ = site.App.NewMailClient().Send(&mailer.Message{})
+	}
+	if err := site.App.NewMailClient().Send(&mailer.Message{}); err == nil || !strings.Contains(err.Error(), "daily limit") {
+		t.Errorf("mail cap: %v", err)
+	}
+
+	// Sites survive a restart, and still count against the cap.
+	if err := h.Close(); err != nil {
+		t.Fatal(err)
+	}
+	opts.MaxSignups = 1
+	h, err = Open(nil, opts)
+	if err != nil {
+		t.Fatal(err)
+	}
+	t.Cleanup(func() { _ = h.Close() })
+	get(t, h, "camden.example.test", "/submit")
+	if w := post(h, home, "/start", url.Values{"name": {"other"}, "email": {"c@b.test"}}); !strings.Contains(w.Body.String(), "full for now") {
+		t.Errorf("site cap: %d %s", w.Code, w.Body)
+	}
+}
+
+func TestSignupLimiter(t *testing.T) {
+	var l limiter
+	now := time.Date(2026, 1, 1, 12, 0, 0, 0, time.UTC)
+	for range 3 {
+		if !l.allow("ip", "a", now) {
+			t.Fatal("limited too soon")
+		}
+	}
+	if l.allow("ip", "a", now) {
+		t.Error("one address got a fourth email")
+	}
+	l.allow("ip", "b", now)
+	l.allow("ip", "c", now)
+	if l.allow("ip", "d", now) {
+		t.Error("one client made a sixth request")
+	}
+	if !l.allow("ip", "a", now.Add(time.Hour)) {
+		t.Error("limit never lifts")
+	}
+}

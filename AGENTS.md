@@ -4,13 +4,13 @@ Managed hosting for Gather, at whatsonlocal.org: many sites from one Go process,
 
 ## Where code lives
 
-- Here: host router (`host/`), server entry point (`main.go`), load test (`cmd/loadtest`). Later: control plane (signup, sites, domains, billing, abuse).
+- Here: host router (`host/`), server entry point (`main.go`), load test (`cmd/loadtest`), home page and self-serve signup (`host/homepage`, `host/signup.go`), bot check (`host/botcheck.go`, a Detomate sidecar). Later: dashboard, custom domains, billing.
 - Gather itself: `../gather`. Site behaviour belongs there, in the public `instance/` package (`Register`, `Open`, `Config`).
 - `go.mod` requires a released Gather. To try unreleased changes, add a temporary `replace` pointing at a `../gather` checkout.
 
 ## Status
 
-Phase 0 (spike) is done; results are in PLAN.md "Spike results". Sites come from a JSON file; there is no control plane.
+Phase 0 (spike) is done; results are in PLAN.md "Spike results". Operator sites come from `SITES`; signups are recorded in `_sites.json` in the data dir.
 
 Phase 1, the Gather refactor (instance package, per-site timezone, SSRF fixes), is released in Gather v1.10.0. Phase 2 (private beta) is in progress: Mailgun mail, admin invites and the Portainer stack are done and deployed (`DEPLOY.md`).
 

@@ -43,7 +43,7 @@ func names(calendars []calendar) []listedCalendar {
 }
 
 // homeHandler serves the pages about the service itself, on the bare domain.
-func homeHandler(calendars []calendar) http.Handler {
+func (h *Host) homeHandler() http.Handler {
 	files, err := fs.Sub(homeFiles, "homepage")
 	if err != nil {
 		panic(err) // the directory is embedded above
@@ -55,14 +55,21 @@ func homeHandler(calendars []calendar) http.Handler {
 		"emailOn":  func() template.HTML { return "<!--/email_off-->" },
 	}).ParseFS(files, "index.html"))
 	server := http.FileServerFS(files)
-	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+	static := http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		name := strings.TrimPrefix(r.URL.Path, "/")
 		w.Header().Set("X-Content-Type-Options", "nosniff")
 		w.Header().Set("Strict-Transport-Security", "max-age=31536000")
 		switch name {
 		case "":
 			var page bytes.Buffer
-			if err := index.Execute(&page, names(calendars)); err != nil {
+			h.mu.RLock()
+			calendars := slices.Clone(h.listed)
+			h.mu.RUnlock()
+			data := struct {
+				Signup    bool
+				Calendars []listedCalendar
+			}{h.signup != nil, names(calendars)}
+			if err := index.Execute(&page, data); err != nil {
 				log.Printf("home page: %v", err)
 				http.Error(w, "internal error", http.StatusInternalServerError)
 				return
@@ -85,6 +92,13 @@ func homeHandler(calendars []calendar) http.Handler {
 		w.Header().Set("Cache-Control", "public, max-age=600")
 		server.ServeHTTP(w, r)
 	})
+	if h.signup == nil {
+		return static
+	}
+	mux := http.NewServeMux()
+	mux.Handle("/", static)
+	h.signup.routes(mux)
+	return mux
 }
 
 // linkHome gives a site a footer page that leads to the service's home page.

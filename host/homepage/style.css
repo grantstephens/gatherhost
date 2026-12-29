@@ -16,3 +16,11 @@ li { margin-bottom: .35rem; }
 .actions { display: flex; flex-wrap: wrap; align-items: center; gap: 1rem 1.5rem; }
 .button { background: var(--accent); color: var(--on-accent); padding: .7rem 1.2rem; border-radius: .4rem; text-decoration: none; font-weight: 600; }
 footer { display: flex; flex-wrap: wrap; gap: 1.5rem; border-top: 1px solid var(--line); padding-block: 1.5rem 3rem; }
+form label { display: block; margin: 1.1rem 0; font-weight: 600; }
+input:not([type=checkbox]), select, textarea { display: block; box-sizing: border-box; width: 100%; margin-top: .35rem; padding: .55rem; font: inherit; font-weight: 400; background: var(--bg); color: var(--fg); border: 1px solid var(--line); border-radius: .4rem; }
+label.check { font-weight: 400; display: flex; gap: .6rem; align-items: baseline; }
+.address { display: flex; align-items: center; gap: .4rem; font-weight: 400; }
+.address input:not([type=checkbox]) { flex: 1; min-width: 6rem; }
+button.button { border: 0; font: inherit; font-weight: 600; cursor: pointer; }
+.error { color: #b3261e; font-weight: 600; }
+.trap { position: absolute; left: -9999px; }

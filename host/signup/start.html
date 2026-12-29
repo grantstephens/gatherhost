@@ -1,0 +1,25 @@
+<!doctype html>
+<html lang="en-GB">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Create your calendar | What's On Local</title>
+<link rel="icon" href="/favicon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="/style.css">
+<main>
+<header><p class="brand"><a href="/">What's On Local</a></p><h1>Create your calendar</h1></header>
+<p class="lead">Free while we're in beta. We'll email you a link to finish setting up.</p>
+{{with .Error}}<p class="error" role="alert">{{.}}</p>{{end}}
+<form method="post" action="/start">
+  <label>Address for your calendar
+    <span class="address"><input name="name" value="{{.Name}}" required pattern="[a-z0-9][a-z0-9\-]{1,38}[a-z0-9]" autocapitalize="none" spellcheck="false" placeholder="yourtown">.{{.Domain}}</span>
+  </label>
+  <label>Your email address <input name="email" type="email" value="{{.Email}}" required autocomplete="email"></label>
+  <label class="trap" aria-hidden="true">Leave this empty <input name="website" tabindex="-1" autocomplete="off"></label>
+  <label class="check"><input type="checkbox" required> <span>I agree to the <a href="/terms.html">terms and privacy notice</a>.</span></label>
+  {{if .BotCheck}}<div class="cf-turnstile" data-sitekey="signup"></div>
+  <script src="/__detomate/turnstile/v0/api.js" async defer></script>
+  <noscript><p>The spam check needs JavaScript. Without it, email hello@hub13.xyz.</p></noscript>{{end}}
+  <p><button class="button">Email me the link</button></p>
+</form>
+</main>
+</html>

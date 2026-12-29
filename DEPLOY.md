@@ -23,7 +23,17 @@ Add it to the stack's `SITES` variable and redeploy. A new site's `admin` is ema
 
 Removing a site from `SITES` stops serving it; its data stays in the volume.
 
-`HOME_HOST` (default `whatsonlocal.org`) serves the home page in `host/homepage` on the bare domain, redirects `www` to it, and gives each site a "Hosting" page in its footer. The home page lists every site except demos and ones with `"unlisted": true`. Demo sites are sent with `X-Robots-Tag: noindex`. The bare domain needs its own DNS records, certificate name and proxy host name.
+`HOME_HOST` (default `whatsonlocal.org`) serves the home page in `host/homepage` on the bare domain, redirects `www` to it, and gives each site a "Hosting" page in its footer. The home page lists every site except demos and ones with `"unlisted": true`. Demo sites are sent with `X-Robots-Tag: noindex`.
+
+## Self-serve signup
+
+With `HOME_HOST`, mail and `MAX_SIGNUPS` above zero, anyone can create `<name>.HOME_HOST` at `/start`, after confirming their email address. `OPERATOR_EMAIL` is told about each one. Signups are recorded in `_sites.json` in the data volume.
+
+The form is screened by a [Detomate](https://github.com/grantstephens/detomate) sidecar in the stack, so set `DETOMATE_SECRET` (32 or more random characters). Its rules are inline in `docker-compose.yml`. If it is down, signup is refused.
+
+Sites made this way can't add custom head code or their own analytics scripts, and send at most 200 emails a day.
+
+To remove one, delete its entry from `_sites.json` and restart. Its data stays in the volume and its name can't be claimed again until that directory is deleted. The bare domain needs its own DNS records, certificate name and proxy host name.
 
 `"demo": true` fills a site with made-up repeating events, and each night restores any that were deleted.
 

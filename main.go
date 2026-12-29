@@ -2,7 +2,8 @@
 //
 // There is no control plane yet: sites come from the SITES environment variable
 // or a JSON file, mail from SMTP_* and MAIL_FROM, and the home page's domain from
-// HOME_HOST.
+// HOME_HOST. MAX_SIGNUPS turns on self-serve signup under that domain, screened by the
+// Detomate service at DETOMATE_URL.
 package main
 
 import (
@@ -42,10 +43,25 @@ func main() {
 		log.Println("[WARN] PB_ENCRYPTION_KEY is not set: each site stores the SMTP password unencrypted")
 	}
 
+	var botCheck *host.BotCheck
+	if u := os.Getenv("DETOMATE_URL"); u != "" {
+		botCheck = &host.BotCheck{URL: u, Secret: os.Getenv("DETOMATE_SECRET")}
+	}
+
+	var maxSignups int
+	if v := os.Getenv("MAX_SIGNUPS"); v != "" {
+		if maxSignups, err = strconv.Atoi(v); err != nil {
+			log.Fatalf("MAX_SIGNUPS: %v", err)
+		}
+	}
+
 	if err := run(*addr, *sitesArg, host.Options{
-		Mail:    mail,
-		Home:    os.Getenv("HOME_HOST"),
-		DataDir: *dataDir,
+		Mail:       mail,
+		Home:       os.Getenv("HOME_HOST"),
+		MaxSignups: maxSignups,
+		Operator:   os.Getenv("OPERATOR_EMAIL"),
+		BotCheck:   botCheck,
+		DataDir:    *dataDir,
 		PublicURL: func(h string) string {
 			if *port != "" {
 				h += ":" + *port

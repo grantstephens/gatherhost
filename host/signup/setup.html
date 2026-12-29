@@ -1,0 +1,30 @@
+<!doctype html>
+<html lang="en-GB">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Set up your calendar | What's On Local</title>
+<link rel="icon" href="/favicon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="/style.css">
+<main>
+<header><p class="brand"><a href="/">What's On Local</a></p><h1>Set up your calendar</h1></header>
+<p class="lead">{{.Name}}.{{.Domain}}. You can change all of this later, apart from the address and time zone.</p>
+{{with .Error}}<p class="error" role="alert">{{.}}</p>{{end}}
+<form method="post" action="/start/confirm">
+  <input type="hidden" name="token" value="{{.Token}}">
+  <label>Name <input name="title" required maxlength="80" placeholder="What's on in Yourtown"></label>
+  <label>Tagline (optional) <input name="tagline" maxlength="120" placeholder="Everything happening round here"></label>
+  <label>Description for search engines (optional) <textarea name="about" rows="2" maxlength="300"></textarea></label>
+  <label>Time zone <input name="timezone" required value="Europe/London"></label>
+  <label>Week starts on <select name="week_start"><option value="monday">Monday</option><option value="sunday">Sunday</option></select></label>
+  <label class="check"><input type="checkbox" name="anonymous" checked> <span>People can submit events without an account</span></label>
+  <label class="check"><input type="checkbox" name="moderated" checked> <span>I approve events before they appear (recommended)</span></label>
+  <label class="check"><input type="checkbox" name="listed" checked> <span>List this calendar on the What's On Local home page</span></label>
+  <p><button class="button">Create my calendar</button></p>
+  <p class="muted">Next you'll choose a password.</p>
+</form>
+<script>
+  const zone = Intl.DateTimeFormat().resolvedOptions().timeZone
+  if (zone) document.querySelector('[name=timezone]').value = zone
+</script>
+</main>
+</html>

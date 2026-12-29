@@ -14,6 +14,10 @@ services:
       - gatherhost_data:/data
     environment:
       - HOME_HOST=${HOME_HOST:-whatsonlocal.org}
+      - MAX_SIGNUPS=${MAX_SIGNUPS:-50}
+      - OPERATOR_EMAIL=${OPERATOR_EMAIL:-hello@hub13.xyz}
+      - DETOMATE_URL=http://detomate:8787
+      - DETOMATE_SECRET=${DETOMATE_SECRET:?32 or more random characters}
       - SITES=${SITES:?JSON list of sites}
       - PB_ENCRYPTION_KEY=${PB_ENCRYPTION_KEY:?32 random characters}
       - SMTP_HOST=${SMTP_HOST:-smtp.eu.mailgun.org}
@@ -22,5 +26,84 @@ services:
       - SMTP_PASSWORD=${SMTP_PASSWORD:?}
       - MAIL_FROM=${MAIL_FROM:?}
 
+  # Screens the signup form. Only gatherhost reaches it, and passes on the paths
+  # a browser needs.
+  detomate:
+    image: ghcr.io/grantstephens/detomate:0.6.9
+    restart: unless-stopped
+    environment:
+      - DT_SECRET_SIGNUP=${DETOMATE_SECRET:?}
+    configs:
+      - source: detomate
+        target: /app/detomate.toml
+    volumes:
+      - detomate_data:/data
+
+configs:
+  # Modules and thresholds follow Detomate's own deploy/detomate.guard.toml, but
+  # refusing on the first request takes two modules to agree. Nothing is recorded.
+  detomate:
+    content: |
+      [service]
+      listen = "0.0.0.0:8787"
+      assets_dir = "/app/client/dist"
+      secret_file = "/data/secret"
+
+      [net]
+      trusted_proxies = ["10.0.0.0/8", "172.16.0.0/12", "192.168.0.0/16"]
+      asn_tsv = "/app/net/ip2asn-combined.tsv"
+      geo_dir = "/app/net/geo"
+      asn_types = "/app/net/peeringdb-net.json"
+      hosting_dir = "/app/net/hosting"
+      vpn_dir = "/app/net/vpn"
+
+      [guard]
+      noscript = "refuse"
+
+      [heavy]
+      upload_bytes = 0
+
+      [turnstile]
+      [[turnstile.sites]]
+      sitekey = "signup"
+      secret_env = "DT_SECRET_SIGNUP"
+      hostnames = ["${HOME_HOST:-whatsonlocal.org}"]
+      shadow = false
+
+      [engine]
+      threshold = { explicit = { low = 0.4, high = 0.64 } }
+      min_stage_to_skip_to_gate = "passive"
+      passive_refuse_min_modules = 2
+
+      [engine.modules.asn_geo_rdns]
+      mode = "on"
+      [engine.modules.tls_ua_coherence]
+      mode = "on"
+      w = 1.0
+      cap = 0.6
+      [engine.modules.resource_fetch_coherence]
+      mode = "on"
+      [engine.modules.hash_rate_vs_device]
+      mode = "on"
+      [engine.modules.clock_tz_consistency]
+      mode = "on"
+      [engine.modules.hidden_url_timing]
+      mode = "on"
+      [engine.modules.heavy_rate_vs_device]
+      mode = "on"
+      [engine.modules.hardware_probes]
+      mode = "on"
+      w = 0.6
+      cap = 0.6
+      [engine.modules.render_consistency]
+      mode = "on"
+      w = 1.0
+      cap = 0.6
+      [engine.modules.gl_signature]
+      mode = "on"
+      [engine.modules.latency_probe]
+      mode = "on"
+
 volumes:
   gatherhost_data:
+  detomate_data:
