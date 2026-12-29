@@ -23,7 +23,7 @@ Add it to the stack's `SITES` variable and redeploy. A new site's `admin` is ema
 
 Removing a site from `SITES` stops serving it; its data stays in the volume.
 
-`HOME_HOST` (default `whatsonlocal.org`) serves the home page in `host/homepage` on the bare domain, redirects `www` to it, and gives each site a "Hosting" page in its footer. The bare domain needs its own DNS records, certificate name and proxy host name.
+`HOME_HOST` (default `whatsonlocal.org`) serves the home page in `host/homepage` on the bare domain, redirects `www` to it, and gives each site a "Hosting" page in its footer. The home page lists every site except demos and ones with `"unlisted": true`. Demo sites are sent with `X-Robots-Tag: noindex`. The bare domain needs its own DNS records, certificate name and proxy host name.
 
 `"demo": true` fills a site with made-up repeating events, and each night restores any that were deleted.
 

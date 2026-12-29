@@ -24,6 +24,8 @@ type Site struct {
 	Admin string `json:"admin,omitempty"`
 	// Demo fills the site with made-up repeating events.
 	Demo bool `json:"demo,omitempty"`
+	// Unlisted leaves the site off the home page's list of calendars.
+	Unlisted bool `json:"unlisted,omitempty"`
 }
 
 // Options apply to every site.
@@ -45,6 +47,10 @@ type Host struct {
 	sites map[string]*instance.Instance
 	home  string
 	pages http.Handler
+	// demo holds the hosts search engines are told to leave alone, and listed
+	// the sites the home page links to.
+	demo   map[string]bool
+	listed []calendar
 }
 
 // hostname matches a lower-case DNS name. A site's host names its data
@@ -53,14 +59,17 @@ var hostname = regexp.MustCompile(`^[a-z0-9]([a-z0-9-]*[a-z0-9])?(\.[a-z0-9]([a-
 
 // Open loads every site, creating those that don't exist yet.
 func Open(sites []Site, opts Options) (*Host, error) {
-	h := &Host{sites: make(map[string]*instance.Instance, len(sites))}
+	h := &Host{sites: make(map[string]*instance.Instance, len(sites)), demo: map[string]bool{}}
 	if opts.Home != "" {
-		h.home, h.pages = opts.Home, homeHandler()
+		h.home = opts.Home
 	}
 	for _, s := range sites {
 		if err := h.open(s, opts); err != nil {
 			return nil, errors.Join(err, h.Close())
 		}
+	}
+	if h.home != "" {
+		h.pages = homeHandler(h.listed)
 	}
 	return h, nil
 }
@@ -108,6 +117,12 @@ func (h *Host) open(s Site, opts Options) error {
 			return fmt.Errorf("site %s: %w", s.Host, err)
 		}
 	}
+	switch {
+	case s.Demo:
+		h.demo[s.Host] = true
+	case !s.Unlisted:
+		h.listed = append(h.listed, calendar{host: s.Host, URL: baseURL, app: i.App})
+	}
 	if s.Demo {
 		if err := keepDemo(i.App, s.Host, loc); err != nil {
 			return fmt.Errorf("site %s: %w", s.Host, err)
@@ -137,6 +152,10 @@ func hostName(host string) string {
 func (h *Host) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 	site, ok := h.Site(r.Host)
 	name := hostName(r.Host)
+	if h.demo[name] {
+		// Made-up events must not turn up in search results.
+		w.Header().Set("X-Robots-Tag", "noindex")
+	}
 	switch {
 	case h.home != "" && name == h.home:
 		h.pages.ServeHTTP(w, r)

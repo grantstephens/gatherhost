@@ -10,6 +10,7 @@ h2 { font-size: 1.3rem; margin-bottom: .5rem; }
 section { border-top: 1px solid var(--line); padding: .75rem 0 1rem; }
 a { color: var(--accent); }
 li { margin-bottom: .35rem; }
+.muted { color: var(--muted); font-size: .9em; }
 .brand { color: var(--accent); font-weight: 700; margin: 0; }
 .lead { font-size: 1.2rem; color: var(--muted); }
 .actions { display: flex; flex-wrap: wrap; align-items: center; gap: 1rem 1.5rem; }

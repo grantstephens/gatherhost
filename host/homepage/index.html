@@ -3,36 +3,56 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>What's On Local: a free events calendar for your town or group</title>
-<meta name="description" content="Get your own community events calendar at yourtown.whatsonlocal.org. Anyone can submit events, you approve them. Free during the beta, built on open source Gather.">
+<title>Community events calendar for your town or group | What's On Local</title>
+<meta name="description" content="A free community events calendar for your town, village or group. People submit events, you approve them. Hosted for you, built on open source Gather.">
 <link rel="canonical" href="https://whatsonlocal.org/">
 <link rel="icon" href="/favicon.svg" type="image/svg+xml">
+<link rel="icon" href="/icon.png" sizes="96x96" type="image/png">
+<link rel="apple-touch-icon" href="/apple-touch-icon.png">
 <meta property="og:type" content="website">
-<meta property="og:title" content="What's On Local: a free events calendar for your town or group">
+<meta property="og:site_name" content="What's On Local">
+<meta property="og:locale" content="en_GB">
+<meta property="og:title" content="Community events calendar for your town or group">
 <meta property="og:description" content="Your own community calendar, without running a server.">
 <meta property="og:url" content="https://whatsonlocal.org/">
 <meta property="og:image" content="https://whatsonlocal.org/og.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="What's On Local: a calendar for your town or group">
 <meta name="twitter:card" content="summary_large_image">
 <link rel="stylesheet" href="/style.css">
 <script defer src="https://a7s.hub13.xyz/script.js" data-website-id="048919bb-f397-47bf-8719-90bd2cc9c907"></script>
 <script type="application/ld+json">
-{"@context":"https://schema.org","@type":"SoftwareApplication","name":"What's On Local","url":"https://whatsonlocal.org/",
+{"@context":"https://schema.org","@graph":[
+{"@type":"WebSite","name":"What's On Local","url":"https://whatsonlocal.org/"},
+{"@type":"Organization","name":"What's On Local","url":"https://whatsonlocal.org/","logo":"https://whatsonlocal.org/apple-touch-icon.png","email":"hello@hub13.xyz"},
+{"@type":"SoftwareApplication","name":"What's On Local","url":"https://whatsonlocal.org/",
 "applicationCategory":"BusinessApplication","operatingSystem":"Web",
 "description":"Hosted community events calendars, built on the open source Gather software.",
-"offers":{"@type":"Offer","price":"0","priceCurrency":"GBP","description":"Free on a whatsonlocal.org address during the beta"}}
+"offers":{"@type":"Offer","price":"0","priceCurrency":"GBP","description":"Free on a whatsonlocal.org address during the beta"}}]}
 </script>
 </head>
 <body>
 <main>
 <header>
   <p class="brand">What's On Local</p>
-  <h1>A what's on calendar for your town, village or group</h1>
+  <h1>A community events calendar for your town, village or group</h1>
   <p class="lead">One place for the quiz nights, markets, meetings and ceilidhs, at <strong>yourtown.whatsonlocal.org</strong>. Free during the beta, with no server to run.</p>
   <p class="actions">
-    <a class="button" href="mailto:hello@hub13.xyz?subject=A%20calendar%20for%20my%20town">Ask for a calendar</a>
+    {{emailOff}}<a class="button" href="mailto:hello@hub13.xyz?subject=A%20calendar%20for%20my%20town">Ask for a calendar</a>{{emailOn}}
     <a href="https://demo.whatsonlocal.org/">Look round the demo</a>
   </p>
 </header>
+
+{{with .}}
+<section id="calendars">
+  <h2>Calendars</h2>
+  <ul>
+    {{range .}}<li><a href="{{.URL}}/">{{.Name}}</a> <span class="muted">{{.Host}}</span></li>
+    {{end}}
+  </ul>
+</section>
+{{end}}
 
 <section id="how">
   <h2>How it works</h2>
@@ -67,7 +87,7 @@
 </section>
 </main>
 <footer>
-  <a href="mailto:hello@hub13.xyz">hello@hub13.xyz</a>
+  {{emailOff}}<a href="mailto:hello@hub13.xyz">hello@hub13.xyz</a>{{emailOn}}
   <a href="https://github.com/grantstephens/gatherhost">Source code (AGPL-3.0)</a>
 </footer>
 </body>

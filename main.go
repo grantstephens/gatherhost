@@ -25,7 +25,7 @@ import (
 func main() {
 	var (
 		addr     = flag.String("addr", "127.0.0.1:8090", "listen address")
-		sitesArg = flag.String("sites", "sites.json", "JSON list of {host, timezone, admin, demo}; SITES overrides it")
+		sitesArg = flag.String("sites", "sites.json", "JSON list of {host, timezone, admin, demo, unlisted}; SITES overrides it")
 		dataDir  = flag.String("data", "data", "directory holding one data dir per site")
 		frontend = flag.String("frontend", "build/frontend/dist", "built Gather frontend")
 		scheme   = flag.String("scheme", "http", "public URL scheme")
