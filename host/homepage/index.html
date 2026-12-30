@@ -29,7 +29,7 @@
 {"@type":"SoftwareApplication","name":"What's On Local","url":"https://whatsonlocal.org/",
 "applicationCategory":"BusinessApplication","operatingSystem":"Web",
 "description":"Hosted community events calendars, built on the open source Gather software.",
-"offers":{"@type":"Offer","price":"0","priceCurrency":"GBP","description":"Free on a whatsonlocal.org address during the beta. Custom domain 8 GBP a month or 80 GBP a year."}}]}
+"offers":{"@type":"Offer","price":"0","priceCurrency":"GBP","description":"Free on a whatsonlocal.org address. Custom domain 8 GBP a month or 80 GBP a year."}}]}
 </script>
 </head>
 <body>
@@ -37,7 +37,7 @@
 <header>
   <p class="brand">What's On Local</p>
   <h1>A community events calendar for your town, village or group</h1>
-  <p class="lead">One place for the quiz nights, markets, meetings and ceilidhs, at <strong>yourtown.whatsonlocal.org</strong>. Free during the beta, with no server to run.</p>
+  <p class="lead">One place for the quiz nights, markets, meetings and ceilidhs, at <strong>yourtown.whatsonlocal.org</strong>. Free, with no server to run.</p>
   <p class="actions">
     {{if .Signup}}<a class="button" href="/start">Create your calendar</a>{{else}}{{emailOff}}<a class="button" href="mailto:hello@hub13.xyz?subject=A%20calendar%20for%20my%20town">Ask for a calendar</a>{{emailOn}}{{end}}
     <a href="https://demo.whatsonlocal.org/">Look round the demo</a>
@@ -76,9 +76,9 @@
 
 <section>
   <h2>Cost</h2>
-  <p>A calendar on a whatsonlocal.org address is free while we're in beta.</p>
+  <p>A calendar on a whatsonlocal.org address is free.</p>
   <p>Your own domain name is <strong>£8 a month or £80 a year</strong>: email {{emailOff}}<a href="mailto:hello@hub13.xyz?subject=Custom%20domain">hello@hub13.xyz</a>{{emailOn}} and we'll set it up.</p>
-  <p>Beta means what it says: it is a small service, and there is no uptime guarantee yet.</p>
+  <p>It runs on Gather, which has powered <a href="https://perthshire.events">perthshire.events</a> for over a year.</p>
 </section>
 
 <section>
