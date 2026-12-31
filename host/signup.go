@@ -15,6 +15,7 @@ import (
 	"net"
 	"net/http"
 	"net/mail"
+	"net/netip"
 	"os"
 	"path/filepath"
 	"regexp"
@@ -467,6 +468,10 @@ type limiter struct {
 }
 
 func (l *limiter) allow(ip, to string, now time.Time) bool {
+	// One IPv6 connection has a whole network of addresses to pick from.
+	if a, err := netip.ParseAddr(ip); err == nil && !a.Unmap().Is4() {
+		ip = netip.PrefixFrom(a.WithZone(""), 48).Masked().String()
+	}
 	l.mu.Lock()
 	defer l.mu.Unlock()
 	if hour := now.Truncate(time.Hour); !hour.Equal(l.hour) {
