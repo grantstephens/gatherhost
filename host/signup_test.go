@@ -1,6 +1,8 @@
 package host
 
 import (
+	"errors"
+	"fmt"
 	"net/http"
 	"net/http/httptest"
 	"net/url"
@@ -129,6 +131,41 @@ func TestSignup(t *testing.T) {
 	}
 	if err := site.App.NewMailClient().Send(&mailer.Message{}); err == nil || !strings.Contains(err.Error(), "daily limit") {
 		t.Errorf("mail cap: %v", err)
+	}
+
+	member := `{"email":"m%d@b.test","password":"password12345","passwordConfirm":"password12345"}`
+	if code, body := postJSON(h, "camden.example.test", "/api/collections/users/records", fmt.Sprintf(member, 1)); code != http.StatusOK {
+		t.Fatalf("create before the storage limit: %d %s", code, body)
+	}
+	uploads := filepath.Join(dir, "camden.example.test", "storage", "x")
+	if err := os.MkdirAll(uploads, 0o700); err != nil {
+		t.Fatal(err)
+	}
+	big := filepath.Join(uploads, "big")
+	if err := errors.Join(os.WriteFile(big, nil, 0o600), os.Truncate(big, maxStorage)); err != nil {
+		t.Fatal(err)
+	}
+	if code, body := postJSON(h, "camden.example.test", "/api/collections/users/records", fmt.Sprintf(member, 2)); code != http.StatusInsufficientStorage {
+		t.Errorf("create over the storage limit: %d %s", code, body)
+	}
+	auth, err := admin.NewStaticAuthToken(0)
+	if err != nil {
+		t.Fatal(err)
+	}
+	for size, want := range map[int]int{10: http.StatusOK, smallUpdate: http.StatusInsufficientStorage} {
+		r := httptest.NewRequest(http.MethodPatch, "/api/collections/settings/records/"+settings.Id,
+			strings.NewReader(`{"instance_description":"`+strings.Repeat("a", size)+`"}`))
+		r.Host = "camden.example.test"
+		r.Header.Set("Content-Type", "application/json")
+		r.Header.Set("Authorization", auth)
+		w := httptest.NewRecorder()
+		h.ServeHTTP(w, r)
+		if w.Code != want {
+			t.Errorf("%d byte update over the storage limit: %d %s, want %d", size, w.Code, w.Body, want)
+		}
+	}
+	if err := os.Remove(big); err != nil {
+		t.Fatal(err)
 	}
 
 	// Sites survive a restart, and still count against the cap.

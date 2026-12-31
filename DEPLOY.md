@@ -31,7 +31,7 @@ With `HOME_HOST`, mail and `MAX_SIGNUPS` above zero, anyone can create `<name>.H
 
 The form is screened by a [Detomate](https://github.com/grantstephens/detomate) sidecar in the stack, so set `DETOMATE_SECRET` (32 or more random characters). Its rules are inline in `docker-compose.yml`. If it is down, signup is refused.
 
-Sites made this way can't add custom head code or their own analytics scripts, and send at most 200 emails a day.
+Sites made this way can't add custom head code or their own analytics scripts, send at most 200 emails a day, and stop accepting new records and uploads once their database and images reach 500 MB. Backups come on top of that.
 
 To remove one, delete its entry from `_sites.json` and restart. Its data stays in the volume and its name can't be claimed again until that directory is deleted. The bare domain needs its own DNS records, certificate name and proxy host name.
 
