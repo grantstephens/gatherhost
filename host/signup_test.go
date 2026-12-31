@@ -7,6 +7,7 @@ import (
 	"os"
 	"path/filepath"
 	"regexp"
+	"strconv"
 	"strings"
 	"testing"
 	"testing/fstest"
@@ -164,5 +165,19 @@ func TestSignupLimiter(t *testing.T) {
 	}
 	if !l.allow("ip", "a", now.Add(time.Hour)) {
 		t.Error("limit never lifts")
+	}
+
+	l = limiter{}
+	for i := range 6 {
+		n := strconv.Itoa(i)
+		if got := l.allow("2001:db8:1:"+n+"::1", n, now); got != (i < 5) {
+			t.Errorf("request %d from one IPv6 network: allowed = %v", i+1, got)
+		}
+		if !l.allow("192.0.2."+n, "v4-"+n, now) || !l.allow("::ffff:198.51.100."+n, "mapped-"+n, now) {
+			t.Error("separate IPv4 clients share a limit")
+		}
+	}
+	if !l.allow("2001:db8:2::1", "other", now) {
+		t.Error("another IPv6 network is limited too")
 	}
 }
