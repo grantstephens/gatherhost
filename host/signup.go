@@ -43,6 +43,8 @@ const (
 	linkLife      = 24 * time.Hour
 	sitesPerEmail = 3
 	dailyMail     = 200
+	maxStorage    = 500 << 20 // bytes, not counting backups
+	smallUpdate   = 64 << 10
 )
 
 // label is what someone may put in front of the home domain.
@@ -427,8 +429,8 @@ func (s *signup) save(sites []Site) error {
 }
 
 // restrict limits a self-made site. Its owner is a stranger, so it may not run
-// scripts of their choosing under our domain, and its mail is capped because
-// every site sends from one account.
+// scripts of their choosing under our domain. Its mail is capped because every
+// site sends from one account, and its storage because they share one disk.
 func restrict(app core.App, name string) {
 	app.OnRecordValidate("settings").BindFunc(func(e *core.RecordEvent) error {
 		for _, field := range []string{"custom_head", "umami_src", "umami_host_url"} {
@@ -437,6 +439,25 @@ func restrict(app core.App, name string) {
 			}
 		}
 		return e.Next()
+	})
+	checkStorage := func(e *core.RecordRequestEvent) error {
+		used, err := storageUsed(app.DataDir())
+		if err != nil {
+			return err
+		}
+		if used >= maxStorage {
+			log.Printf("%s: storage limit reached", name)
+			return e.Error(http.StatusInsufficientStorage, "This calendar has used all its storage. Email hello@hub13.xyz for help.", nil)
+		}
+		return e.Next()
+	}
+	app.OnRecordCreateRequest().BindFunc(checkStorage)
+	app.OnRecordUpdateRequest().BindFunc(func(e *core.RecordRequestEvent) error {
+		// A full site can still be moderated and edited.
+		if n := e.Request.ContentLength; n >= 0 && n <= smallUpdate {
+			return e.Next()
+		}
+		return checkStorage(e)
 	})
 	var mu sync.Mutex
 	var day string
@@ -455,6 +476,28 @@ func restrict(app core.App, name string) {
 		}
 		return e.Next()
 	})
+}
+
+// storageUsed is the size of a site's database and uploads.
+func storageUsed(dir string) (int64, error) {
+	db, err := os.Stat(filepath.Join(dir, "data.db"))
+	if err != nil {
+		return 0, err
+	}
+	total := db.Size()
+	err = filepath.WalkDir(filepath.Join(dir, core.LocalStorageDirName), func(_ string, d fs.DirEntry, err error) error {
+		if err == nil && !d.IsDir() {
+			var info fs.FileInfo
+			if info, err = d.Info(); err == nil {
+				total += info.Size()
+			}
+		}
+		if errors.Is(err, fs.ErrNotExist) { // no uploads yet, or deleted meanwhile
+			return nil
+		}
+		return err
+	})
+	return total, err
 }
 
 // limiter caps the confirmation emails strangers can make us send.
