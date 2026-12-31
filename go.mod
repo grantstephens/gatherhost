@@ -3,7 +3,7 @@ module gatherhost
 go 1.27
 
 require (
-	github.com/grantstephens/gather v1.13.0
+	github.com/grantstephens/gather v1.13.1
 	github.com/pocketbase/dbx v1.12.0
 	github.com/pocketbase/pocketbase v0.40.6
 )
