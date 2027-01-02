@@ -9,6 +9,7 @@ import (
 	"os"
 	"path/filepath"
 	"regexp"
+	"slices"
 	"strconv"
 	"strings"
 	"testing"
@@ -52,6 +53,8 @@ func TestSignup(t *testing.T) {
 	t.Cleanup(func() { _ = h.Close() })
 	var sent outbox
 	h.signup.mailer = &sent
+	var counted []string
+	h.signup.count = func(event string) { counted = append(counted, event) }
 	const home = "example.test"
 
 	for _, name := range []string{"ab", "Bad_Name", "xn--x", "../etc", "www", "admin", "gone"} {
@@ -63,18 +66,27 @@ func TestSignup(t *testing.T) {
 	if w := post(h, home, "/start", url.Values{"name": {"camden"}, "email": {"not an address"}}); w.Code != http.StatusUnprocessableEntity {
 		t.Errorf("bad email: %d", w.Code)
 	}
-	if w := post(h, home, "/start", url.Values{"name": {"camden"}, "email": {"a@b.test"}, "website": {"spam"}}); w.Code != http.StatusOK || len(sent) != 0 {
+	if w := post(h, home, "/start", url.Values{"name": {"camden"}, "email": {"a@b.test"}, "website": {"spam"}}); w.Code != http.StatusOK || len(sent) != 0 || strings.Contains(w.Body.String(), "signup_started") {
 		t.Errorf("honeypot: %d, %d sent", w.Code, len(sent))
 	}
 
 	if w := post(h, home, "/start", url.Values{"name": {"Camden"}, "email": {"Owner@B.test"}}); w.Code != http.StatusOK || len(sent) != 1 {
 		t.Fatalf("request: %d, %d sent: %s", w.Code, len(sent), w.Body)
+	} else if !strings.Contains(w.Body.String(), "signup_started") {
+		t.Error("a started signup is not counted")
 	}
 	token := regexp.MustCompile(`token=(\S+)`).FindStringSubmatch(sent[0].Text)[1]
 	if _, ok := h.Site("camden.example.test"); ok {
 		t.Fatal("created before the email was confirmed")
 	}
-	get(t, h, home, "/start/confirm?token="+token)
+	// The link's token must not reach the analytics, by address or referrer.
+	page := httptest.NewRecorder()
+	confirm := httptest.NewRequest(http.MethodGet, "/start/confirm?token="+token, nil)
+	confirm.Host = home
+	h.ServeHTTP(page, confirm)
+	if !strings.Contains(page.Body.String(), `data-exclude-search="true"`) || page.Header().Get("Referrer-Policy") != "strict-origin" {
+		t.Error("the confirmation page could leak its token")
+	}
 	if _, ok := h.Site("camden.example.test"); ok {
 		t.Fatal("following the link must not create anything")
 	}
@@ -97,6 +109,9 @@ func TestSignup(t *testing.T) {
 	}
 	if w := post(h, home, "/start/confirm", form); w.Code != http.StatusConflict {
 		t.Errorf("replayed link: %d", w.Code)
+	}
+	if !slices.Equal(counted, []string{"calendar_created"}) {
+		t.Errorf("counted %q, want the one calendar made", counted)
 	}
 
 	site, ok := h.Site("camden.example.test")

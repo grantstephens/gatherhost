@@ -5,9 +5,14 @@
 <title>Check your email | What's On Local</title>
 <link rel="icon" href="/favicon.svg" type="image/svg+xml">
 <link rel="stylesheet" href="/style.css">
+<script defer src="https://a7s.hub13.xyz/script.js" data-website-id="048919bb-f397-47bf-8719-90bd2cc9c907" data-domains="whatsonlocal.org" data-exclude-search="true"></script>
 <main>
 <header><p class="brand"><a href="/">What's On Local</a></p><h1>Check your email</h1></header>
 <p>We've sent a link to <strong>{{.Email}}</strong>. Open it within 24 hours to set up <strong>{{.Name}}.{{.Domain}}</strong>.</p>
 <p>Nothing yet? Look in your spam folder, or <a href="/start">try again</a>.</p>
 </main>
+{{if not .Trapped}}<script>
+  // Deferred scripts, the analytics one among them, have run by now.
+  addEventListener('DOMContentLoaded', () => window.umami?.track('signup_started'))
+</script>{{end}}
 </html>

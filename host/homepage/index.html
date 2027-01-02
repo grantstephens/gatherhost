@@ -21,7 +21,7 @@
 <meta property="og:image:alt" content="What's On Local: a calendar for your town or group">
 <meta name="twitter:card" content="summary_large_image">
 <link rel="stylesheet" href="/style.css">
-<script defer src="https://a7s.hub13.xyz/script.js" data-website-id="048919bb-f397-47bf-8719-90bd2cc9c907"></script>
+<script defer src="https://a7s.hub13.xyz/script.js" data-website-id="048919bb-f397-47bf-8719-90bd2cc9c907" data-domains="whatsonlocal.org"></script>
 <script type="application/ld+json">
 {"@context":"https://schema.org","@graph":[
 {"@type":"WebSite","name":"What's On Local","url":"https://whatsonlocal.org/"},
@@ -39,7 +39,7 @@
   <h1>A community events calendar for your town, village or group</h1>
   <p class="lead">One place for the quiz nights, markets, meetings and ceilidhs, at <strong>yourtown.whatsonlocal.org</strong>. Free, with no server to run.</p>
   <p class="actions">
-    {{if .Signup}}<a class="button" href="/start">Create your calendar</a>{{else}}{{emailOff}}<a class="button" href="mailto:hello@hub13.xyz?subject=A%20calendar%20for%20my%20town">Ask for a calendar</a>{{emailOn}}{{end}}
+    {{if .Signup}}<a class="button" href="/start">Create your calendar</a>{{else}}{{emailOff}}<a class="button" onclick="window.umami?.track('email-click')" href="mailto:hello@hub13.xyz?subject=A%20calendar%20for%20my%20town">Ask for a calendar</a>{{emailOn}}{{end}}
     <a href="https://demo.whatsonlocal.org/">Look round the demo</a>
   </p>
 </header>
@@ -77,7 +77,7 @@
 <section>
   <h2>Cost</h2>
   <p>A calendar on a whatsonlocal.org address is free.</p>
-  <p>Your own domain name is <strong>£8 a month or £80 a year</strong>: email {{emailOff}}<a href="mailto:hello@hub13.xyz?subject=Custom%20domain">hello@hub13.xyz</a>{{emailOn}} and we'll set it up.</p>
+  <p>Your own domain name is <strong>£8 a month or £80 a year</strong>: email {{emailOff}}<a onclick="window.umami?.track('email-click')" href="mailto:hello@hub13.xyz?subject=Custom%20domain">hello@hub13.xyz</a>{{emailOn}} and we'll set it up.</p>
   <p>It runs on Gather, which has powered <a href="https://perthshire.events">perthshire.events</a> for over a year.</p>
 </section>
 
@@ -88,7 +88,7 @@
 </section>
 </main>
 <footer>
-  {{emailOff}}<a href="mailto:hello@hub13.xyz">hello@hub13.xyz</a>{{emailOn}}
+  {{emailOff}}<a onclick="window.umami?.track('email-click')" href="mailto:hello@hub13.xyz">hello@hub13.xyz</a>{{emailOn}}
   <a href="/terms.html">Terms and privacy</a>
   <a href="https://github.com/grantstephens/gatherhost">Source code (AGPL-3.0)</a>
 </footer>

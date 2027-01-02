@@ -64,6 +64,7 @@ type signup struct {
 	mailer mailer.Mailer
 	limit  limiter
 	bots   http.Handler // the bot check's public paths, if there is one
+	count  func(event string)
 
 	mu    sync.Mutex // held while creating a site
 	sites []Site     // those made by signup, as saved in registryFile
@@ -71,7 +72,7 @@ type signup struct {
 
 // openSignup opens the sites people have already made.
 func (h *Host) openSignup(opts Options) error {
-	s := &signup{host: h, opts: opts, mailer: &mailer.SMTPClient{
+	s := &signup{host: h, opts: opts, count: counter(opts.Home), mailer: &mailer.SMTPClient{
 		Host: opts.Mail.Host, Port: opts.Mail.Port, Username: opts.Mail.Username, Password: opts.Mail.Password,
 	}}
 	if opts.BotCheck != nil {
@@ -178,6 +179,7 @@ func (s *signup) available(name, email string) error {
 type page struct {
 	Error, Name, Email, Token, Domain string
 	BotCheck                          bool
+	Trapped                           bool // the hidden field was filled
 }
 
 func (s *signup) render(w http.ResponseWriter, status int, name string, p page) {
@@ -185,7 +187,7 @@ func (s *signup) render(w http.ResponseWriter, status int, name string, p page) 
 	h := w.Header()
 	h.Set("Content-Type", "text/html; charset=utf-8")
 	h.Set("Cache-Control", "no-store")
-	h.Set("Referrer-Policy", "same-origin") // confirmation links carry a token
+	h.Set("Referrer-Policy", "strict-origin") // confirmation links carry a token
 	h.Set("X-Content-Type-Options", "nosniff")
 	w.WriteHeader(status)
 	if err := signupPages.ExecuteTemplate(w, name, p); err != nil {
@@ -210,6 +212,7 @@ func (s *signup) request(w http.ResponseWriter, r *http.Request) {
 	r.Body = http.MaxBytesReader(w, r.Body, 8<<10)
 	p := page{Name: strings.ToLower(strings.TrimSpace(r.PostFormValue("name"))), Email: strings.ToLower(strings.TrimSpace(r.PostFormValue("email")))}
 	if r.PostFormValue("website") != "" { // only a bot fills the hidden field
+		p.Trapped = true
 		s.render(w, http.StatusOK, "sent.html", p)
 		return
 	}
@@ -337,6 +340,7 @@ func (s *signup) create(w http.ResponseWriter, r *http.Request) {
 		fail(http.StatusInternalServerError, "Something went wrong on our side. Please try again.")
 		return
 	}
+	s.count("calendar_created")
 	http.Redirect(w, r, next, http.StatusSeeOther)
 }
 
